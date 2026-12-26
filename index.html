@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ledger — Personal Expense Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-container">
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+            <path d="M8 7h8" />
+            <path d="M8 11h5" />
+          </svg>
+        </div>
+        <div class="header-title">
+          <h1>Personal Ledger</h1>
+          <p class="subtitle">Daily spending, monthly budgets &amp; category notes</p>
+        </div>
+      </div>
+
+      <div id="userControls" class="header-actions hidden">
+        <span id="userEmail" class="user-pill"></span>
+        <button id="exportCsvBtn" class="btn btn-secondary" title="Export filtered expenses to CSV">
+          Export CSV
+        </button>
+        <button id="clearAllBtn" class="btn btn-danger-outline" title="Delete all expenses">
+          Clear All
+        </button>
+        <button id="signOutBtn" class="btn btn-ghost" type="button">
+          Sign Out
+        </button>
+      </div>
+    </header>
+
+    <!-- Auth Section -->
+    <section id="authSection" class="auth-wrapper">
+      <div class="auth-shell">
+        <div class="auth-intro">
+          <span class="eyebrow">Private &amp; Synced</span>
+          <h2>A calm place to keep track of every dollar.</h2>
+          <p>
+            Record daily expenses in seconds, watch your monthly budget at a glance,
+            and export clean CSVs whenever you need them.
+          </p>
+        </div>
+
+        <div class="card auth-card">
+          <div class="auth-tabs" role="tablist">
+            <button
+              type="button"
+              id="loginTabBtn"
+              class="auth-tab active"
+              role="tab"
+              aria-selected="true"
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              id="registerTabBtn"
+              class="auth-tab"
+              role="tab"
+              aria-selected="false"
+            >
+              Create Account
+            </button>
+          </div>
+
+          <form id="authForm" novalidate>
+            <div class="form-group">
+              <label for="authEmail">Email address</label>
+              <input
+                type="email"
+                id="authEmail"
+                placeholder="you@example.com"
+                autocomplete="email"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="authPassword">Password</label>
+              <input
+                type="password"
+                id="authPassword"
+                placeholder="At least 6 characters"
+                autocomplete="current-password"
+                minlength="6"
+                required
+              />
+            </div>
+
+            <div id="confirmPasswordGroup" class="form-group hidden">
+              <label for="authConfirmPassword">Confirm password</label>
+              <input
+                type="password"
+                id="authConfirmPassword"
+                placeholder="Re-enter your password"
+                autocomplete="new-password"
+                minlength="6"
+              />
+            </div>
+
+            <p id="authMessage" class="auth-message hidden" role="alert"></p>
+
+            <button type="submit" id="authSubmitBtn" class="btn btn-primary btn-full">
+              Sign In
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Dashboard (visible when authenticated) -->
+    <div id="appDashboard" class="dashboard-wrapper hidden">
+      <!-- Summary Bento Strip -->
+      <section class="summary-grid" aria-label="Expense summary">
+        <!-- Featured Maroon Budget & Month Card -->
+        <div class="card summary-card summary-hero">
+          <div class="hero-top">
+            <div>
+              <span class="card-label" id="monthLabel">This Month</span>
+              <strong class="card-value hero-value" id="monthSpent">$0.00</strong>
+            </div>
+            <button id="editBudgetBtn" class="btn-link hero-link" type="button">Edit budget</button>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-fill" id="budgetProgress"></div>
+          </div>
+          <div class="hero-footer">
+            <span class="hero-remaining" id="budgetRemaining">$0.00 left</span>
+            <span class="card-meta" id="budgetMeta">Budget: $1,000.00</span>
+          </div>
+        </div>
+
+        <div class="card summary-card">
+          <span class="card-label">All-Time Total</span>
+          <strong class="card-value" id="totalSpent">$0.00</strong>
+          <span class="card-meta" id="totalCountMeta">0 transactions</span>
+        </div>
+
+        <div class="card summary-card">
+          <span class="card-label">Top Category</span>
+          <strong class="card-value category-stat" id="topCategory">—</strong>
+          <span class="card-meta" id="topCategoryAmount">$0.00</span>
+        </div>
+      </section>
+
+      <main class="main-grid">
+        <!-- Left Column: Add / Edit Form + Category Breakdown -->
+        <div class="left-column">
+          <section class="card form-card">
+            <div class="card-header">
+              <h2 id="formTitle">New Entry</h2>
+              <button id="cancelEditBtn" class="btn-link hidden" type="button">Cancel</button>
+            </div>
+            <form id="expenseForm" novalidate>
+              <input type="hidden" id="editingId" value="" />
+
+              <div class="form-group">
+                <label for="description">What did you spend on?</label>
+                <input
+                  type="text"
+                  id="description"
+                  placeholder="e.g., Morning coffee, Groceries"
+                  maxlength="80"
+                  required
+                />
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="amount">Amount ($)</label>
+                  <input
+                    type="number"
+                    id="amount"
+                    placeholder="0.00"
+                    step="0.01"
+                    min="0.01"
+                    required
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="date">Date</label>
+                  <input type="date" id="date" required />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="category">Category</label>
+                <select id="category" required>
+                  <option value="Food & Dining">Food &amp; Dining</option>
+                  <option value="Transport">Transport</option>
+                  <option value="Shopping">Shopping</option>
+                  <option value="Bills & Utilities">Bills &amp; Utilities</option>
+                  <option value="Entertainment">Entertainment</option>
+                  <option value="Health">Health</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="notes">Note <span class="optional">(optional)</span></label>
+                <input
+                  type="text"
+                  id="notes"
+                  placeholder="Receipt or context..."
+                  maxlength="120"
+                />
+              </div>
+
+              <p id="formError" class="form-error hidden" role="alert"></p>
+
+              <button type="submit" id="submitBtn" class="btn btn-primary btn-full">
+                Add Expense
+              </button>
+            </form>
+          </section>
+
+          <section class="card breakdown-card">
+            <div class="card-header">
+              <h2>By Category</h2>
+              <span class="card-meta" id="breakdownScope">Current view</span>
+            </div>
+            <div id="categoryBreakdown" class="breakdown-list">
+              <p class="empty-text">No expenses to display yet.</p>
+            </div>
+          </section>
+        </div>
+
+        <!-- Right Column: Filters + Ledger List -->
+        <section class="card list-card">
+          <div class="card-header list-header">
+            <h2>Ledger</h2>
+            <span class="card-meta" id="filteredTotalMeta">0 items • $0.00</span>
+          </div>
+
+          <div class="filters-bar">
+            <input
+              type="search"
+              id="searchInput"
+              placeholder="Filter by description or note..."
+              aria-label="Search expenses"
+            />
+            <select id="filterCategory" aria-label="Filter by category">
+              <option value="all">All Categories</option>
+              <option value="Food & Dining">Food &amp; Dining</option>
+              <option value="Transport">Transport</option>
+              <option value="Shopping">Shopping</option>
+              <option value="Bills & Utilities">Bills &amp; Utilities</option>
+              <option value="Entertainment">Entertainment</option>
+              <option value="Health">Health</option>
+              <option value="Other">Other</option>
+            </select>
+            <input type="month" id="filterMonth" aria-label="Filter by month" title="Filter by month" />
+            <select id="sortBy" aria-label="Sort expenses">
+              <option value="date-desc">Newest first</option>
+              <option value="date-asc">Oldest first</option>
+              <option value="amount-desc">Highest amount</option>
+              <option value="amount-asc">Lowest amount</option>
+            </select>
+          </div>
+
+          <div id="expenseList" class="expense-list">
+            <div class="empty-state">
+              <p>Your ledger is empty.</p>
+              <span>Add your first entry to start tracking.</span>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Budget Modal -->
+  <div id="budgetModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="budgetModalTitle">
+    <div class="modal">
+      <h3 id="budgetModalTitle">Monthly Budget</h3>
+      <p class="modal-subtitle">Set a target for your monthly spending.</p>
+      <form id="budgetForm">
+        <div class="form-group">
+          <label for="budgetInput">Budget Amount ($)</label>
+          <input type="number" id="budgetInput" min="1" step="1" required />
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="closeBudgetModal" class="btn btn-secondary">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Budget</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
